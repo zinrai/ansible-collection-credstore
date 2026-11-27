@@ -1,0 +1,41 @@
+name: Test
+
+on:
+  pull_request:
+    branches: [ main ]
+  push:
+    branches: [ main ]
+
+jobs:
+  # One job for each ansible-core release that tests/sanity has an ignore
+  # file for. The action checks the collection out to where ansible-test
+  # wants it and runs ansible-test in its container.
+  sanity:
+    name: Sanity (${{ matrix.ansible }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        ansible: [ stable-2.19, stable-2.20, stable-2.21, stable-2.22 ]
+    steps:
+      - name: Run sanity tests
+        uses: ansible-community/ansible-test-gh-action@6ded727edb598e670ac056a8e680ca4050bac0a3 # v1.18.0
+        with:
+          ansible-core-version: ${{ matrix.ansible }}
+          testing-type: sanity
+          coverage: never
+
+  units:
+    name: Units (${{ matrix.ansible }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        ansible: [ stable-2.19, stable-2.20, stable-2.21, stable-2.22 ]
+    steps:
+      - name: Run unit tests
+        uses: ansible-community/ansible-test-gh-action@6ded727edb598e670ac056a8e680ca4050bac0a3 # v1.18.0
+        with:
+          ansible-core-version: ${{ matrix.ansible }}
+          testing-type: units
+          coverage: never

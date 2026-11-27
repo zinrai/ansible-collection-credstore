@@ -1,0 +1,17 @@
+ancestor: null
+releases:
+  1.0.0:
+    changes:
+      release_summary: 'Initial release. The ``credential`` module delivers a secret
+        from a Unix
+
+        socket on the controller into the systemd credstore of a host.
+
+        '
+    fragments:
+    - 1.0.0.yml
+    modules:
+    - description: Deliver a secret from a Unix socket into the systemd credstore.
+      name: credential
+      namespace: ''
+    release_date: '2026-11-27'

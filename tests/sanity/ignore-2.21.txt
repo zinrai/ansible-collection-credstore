@@ -1,0 +1,1 @@
+plugins/modules/credential.py validate-modules:undocumented-parameter  # _key and _value only pass data from the action plugin of the same name

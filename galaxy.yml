@@ -1,0 +1,20 @@
+namespace: zinrai
+name: credstore
+version: 1.0.0
+readme: README.md
+authors:
+  - Hiroshi Umehara (@zinrai)
+description: Deliver secrets from a Unix socket into the systemd credstore
+license:
+  - GPL-3.0-or-later
+tags:
+  - linux
+  - security
+  - systemd
+  - secrets
+repository: https://github.com/zinrai/ansible-collection-credstore
+issues: https://github.com/zinrai/ansible-collection-credstore/issues
+build_ignore:
+  - .github
+  - .gitignore
+  - changelogs/.plugin-cache.yaml
