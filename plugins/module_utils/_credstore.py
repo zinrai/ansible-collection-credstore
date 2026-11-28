@@ -37,10 +37,6 @@ SECRET_NAME = re.compile(r"[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*")
 # a sealed key never passes for a credential.
 TRANSIT_KEY_NAME = "transit@credstore"
 
-# A sealed key is refused after this long. The two calls of one delivery are
-# seconds apart; a sealed key found later in a log opens nothing.
-TRANSIT_KEY_LIFETIME = "+10min"
-
 
 class CredentialError(Exception):
     """A failure whose message is meant for the user."""
@@ -182,6 +178,9 @@ def seal_private_key(module, private_key):
     call: nothing is written, and nothing is left behind when the second
     call never comes.
     """
+    # No --not-after: whoever holds the host key opens a sealed key at any
+    # time with "systemd-creds decrypt --timestamp=", so a lifetime protects
+    # nothing.
     sealed = run(
         module,
         "systemd-creds",
@@ -189,7 +188,6 @@ def seal_private_key(module, private_key):
             "encrypt",
             "--name=" + TRANSIT_KEY_NAME,
             "--with-key=host",
-            "--not-after=" + TRANSIT_KEY_LIFETIME,
             "-",
             "-",
         ],

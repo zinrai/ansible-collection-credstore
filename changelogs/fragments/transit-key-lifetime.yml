@@ -1,0 +1,3 @@
+bugfixes:
+  - credential - stop sealing the transit key with a lifetime of ten minutes and stop claiming it protects anything.
+    Whoever holds the host key can open a sealed key at any time, since C(systemd-creds decrypt --timestamp=) sets the time the lifetime is checked against.
