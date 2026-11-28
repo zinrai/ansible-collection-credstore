@@ -1,0 +1,9 @@
+# Handlers flushed here, not at the end of the play: the unit and its
+# drop-in must be loaded before the service is started.
+- name: Load the units placed so far
+  ansible.builtin.meta: flush_handlers
+
+- name: Start demo.service
+  ansible.builtin.systemd_service:
+    name: demo.service
+    state: started

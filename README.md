@@ -86,6 +86,42 @@ The host key `/var/lib/systemd/credential.secret` is created by `systemd-creds` 
 
 The module has no `state`: remove a credential that is no longer needed with `ansible.builtin.file` and `state: absent`.
 
+## Example
+
+[`example/`](./example) delivers two secrets to the machine it runs on and starts a service that loads them. It needs a machine with systemd 250 or later, openssl, ansible-core and `sudo`, and no secret store: `store.py` serves the two values from a dict in the script.
+
+Three roles do the work: `demo` places the unit of the service, `demo_conf` names the credentials in a drop-in and delivers them, and `demo_enable` starts the service. The play sets the socket once, with `module_defaults`.
+
+Install the collection, serve the secrets, and run the playbook; `-K` asks for the `sudo` password:
+
+```bash
+$ ansible-galaxy collection install git+https://github.com/zinrai/ansible-collection-credstore.git
+$ cd example/ansible
+$ python3 ../store.py &
+$ ansible-playbook example.yml -K
+```
+
+The service logs the name and the size of each credential it was given:
+
+```bash
+$ journalctl -u demo.service -o cat
+demo.api-token 13 bytes
+demo.db-password 16 bytes
+```
+
+A second run changes nothing. After a value in `store.py` is changed and `store.py` is started again, the next run replaces that credential and restarts the service.
+
+To remove what the playbook placed:
+
+```bash
+$ sudo systemctl stop demo.service
+$ sudo rm -r /etc/systemd/system/demo.service /etc/systemd/system/demo.service.d
+$ sudo rm /etc/credstore.encrypted/demo.db-password /etc/credstore.encrypted/demo.api-token
+$ sudo systemctl daemon-reload
+```
+
+The host key `/var/lib/systemd/credential.secret` stays: other credentials of the machine may be encrypted with it.
+
 ## Where the value goes
 
 The value itself exists in two places only: in the memory of `ansible-playbook` on the controller, from the socket's answer until it is encrypted, and in the memory of the module on the host, running as root, from its decryption until `systemd-creds` has read it. It reaches `openssl` and `systemd-creds` through pipes: it is never an argument of a command, an environment variable or a file.

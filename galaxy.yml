@@ -18,3 +18,4 @@ build_ignore:
   - .github
   - .gitignore
   - changelogs/.plugin-cache.yaml
+  - example

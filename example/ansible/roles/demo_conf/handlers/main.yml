@@ -1,0 +1,6 @@
+# A service reads its credentials when it starts, so a changed value reaches
+# it on a restart.
+- name: Restart demo
+  ansible.builtin.systemd_service:
+    name: demo.service
+    state: restarted

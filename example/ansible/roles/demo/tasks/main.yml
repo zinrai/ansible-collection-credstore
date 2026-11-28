@@ -1,0 +1,6 @@
+- name: Place demo.service
+  ansible.builtin.copy:
+    src: etc/systemd/system/demo.service
+    dest: /etc/systemd/system/demo.service
+    mode: "0644"
+  notify: Reload systemd

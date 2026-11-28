@@ -1,0 +1,7 @@
+# Stands in for a service that needs secrets. It logs the name and the size
+# of each credential it was given, never the value.
+[Unit]
+Description=Demo consumer of credstore credentials
+
+[Service]
+ExecStart=/bin/sh -c 'for f in "$CREDENTIALS_DIRECTORY"/*; do echo "$(basename "$f") $(wc -c < "$f") bytes"; done; exec sleep infinity'

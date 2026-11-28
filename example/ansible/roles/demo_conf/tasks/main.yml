@@ -1,0 +1,23 @@
+- name: Create the drop-in directory of demo.service
+  ansible.builtin.file:
+    path: /etc/systemd/system/demo.service.d
+    state: directory
+    mode: "0755"
+
+- name: Pass the credentials to demo.service
+  ansible.builtin.copy:
+    src: etc/systemd/system/demo.service.d/credentials.conf
+    dest: /etc/systemd/system/demo.service.d/credentials.conf
+    mode: "0644"
+  notify:
+    - Reload systemd
+    - Restart demo
+
+# The socket is not named here: the play sets it with module_defaults.
+- name: Deliver the credentials of demo.service
+  zinrai.credstore.credential:
+    name: "{{ item }}"
+  loop:
+    - demo/db-password
+    - demo/api-token
+  notify: Restart demo

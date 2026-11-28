@@ -3,3 +3,4 @@ __pycache__/
 *.tar.gz
 tests/output/
 changelogs/.plugin-cache.yaml
+example/ansible/store.sock

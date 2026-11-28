@@ -1,0 +1,11 @@
+# Delivers two secrets to this machine and starts a service that loads them.
+# Run ../store.py in this directory first: it serves the secrets on store.sock.
+- hosts: localhost
+  become: true
+  module_defaults:
+    zinrai.credstore.credential:
+      socket: "{{ playbook_dir }}/store.sock"
+  roles:
+    - { role: demo, tags: demo }
+    - { role: demo_conf, tags: demo_conf }
+    - { role: demo_enable, tags: demo_enable }

@@ -1,0 +1,2 @@
+# This machine is both the controller and the host.
+localhost ansible_connection=local
