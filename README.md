@@ -136,7 +136,7 @@ Between those two places it travels as follows:
 2. The controller encrypts the value to the certificate, with `openssl cms` and AES-256-GCM.
 3. The host opens the sealed key, decrypts the value, and encrypts it into the credstore.
 
-So the arguments and results of the module hold ciphertext, and the same goes for every place Ansible may put them: task output at any verbosity, `ANSIBLE_DEBUG` output, the log file, callbacks, temporary files on the controller and on the host with or without pipelining, the journal of the host, and the input that a host's sudo records with `log_input`. Opening it takes the host key of that host, `/var/lib/systemd/credential.secret`, which only its root can read and which already protects every credential in its credstore.
+So the arguments and results of the module hold ciphertext, and the same goes for every place Ansible may put them: task output at any verbosity, `ANSIBLE_DEBUG` output, the log file, callbacks, temporary files on the controller and on the host with or without pipelining, the journal of the host, and the input that a host's sudo records with `log_input`. Opening it takes the host key of that host, `/var/lib/systemd/credential.secret`, which only its root can read and which already protects every credential in its credstore. A record that holds the arguments of the module, such as `ANSIBLE_DEBUG` output or the input sudo records, therefore opens with the host key whenever that is obtained, years later included, and gives the value delivered then, even one replaced since: keep such records no less safe than the host key, or do not keep them.
 
 ## Consuming a credential
 
