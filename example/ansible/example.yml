@@ -6,6 +6,5 @@
     zinrai.credstore.credential:
       socket: "{{ playbook_dir }}/store.sock"
   roles:
-    - { role: demo, tags: demo }
-    - { role: demo_conf, tags: demo_conf }
-    - { role: demo_enable, tags: demo_enable }
+    - demo_conf
+    - demo_enable

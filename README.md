@@ -94,7 +94,7 @@ The module has no `state`: remove a credential that is no longer needed with `an
 
 [`example/`](./example) delivers two secrets to the machine it runs on and starts a service that loads them. It needs a machine with systemd 250 or later, openssl, ansible-core and `sudo`, and no secret store: `store.py` serves the two values from a dict in the script.
 
-Three roles do the work: `demo` places the unit of the service, `demo_conf` names the credentials in a drop-in and delivers them, and `demo_enable` starts the service. The play sets the socket once, with `module_defaults`.
+Three roles do the work: `demo` places the unit of the service, `demo_conf` names the credentials in a drop-in and delivers them, and `demo_enable` starts the service. `demo_conf` depends on `demo`, so the play names `demo_conf` and `demo_enable`. It sets the socket once, with `module_defaults`.
 
 Install the collection, serve the secrets, and run the playbook; `-K` asks for the `sudo` password:
 
