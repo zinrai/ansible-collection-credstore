@@ -20,15 +20,19 @@ A controller or a host without `openssl` fails the task with a message that name
 ## Installation
 
 ```bash
-$ ansible-galaxy collection install zinrai.credstore
+$ ansible-galaxy collection install git+https://github.com/zinrai/ansible-collection-credstore.git,v1.0.0
 ```
 
 or, in a `requirements.yml` installed with `ansible-galaxy collection install -r requirements.yml`:
 
 ```yaml
 collections:
-  - name: zinrai.credstore
+  - name: https://github.com/zinrai/ansible-collection-credstore.git
+    type: git
+    version: v1.0.0
 ```
+
+The collection is not published on Ansible Galaxy: it installs from this repository, at a release tag.
 
 ## Usage
 
