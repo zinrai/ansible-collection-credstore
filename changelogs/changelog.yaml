@@ -15,3 +15,13 @@ releases:
       name: credential
       namespace: ''
     release_date: '2026-11-27'
+  1.0.1:
+    changes:
+      bugfixes:
+      - credential - stop sealing the transit key with a lifetime of ten minutes and
+        stop claiming it protects anything. Whoever holds the host key can open a
+        sealed key at any time, since ``systemd-creds decrypt --timestamp=`` sets
+        the time the lifetime is checked against.
+    fragments:
+    - transit-key-lifetime.yml
+    release_date: '2026-11-28'
