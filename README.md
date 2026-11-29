@@ -20,7 +20,7 @@ A controller or a host without `openssl` fails the task with a message that name
 ## Installation
 
 ```bash
-$ ansible-galaxy collection install git+https://github.com/zinrai/ansible-collection-credstore.git,v1.0.1
+$ ansible-galaxy collection install git+https://github.com/zinrai/ansible-collection-credstore.git,v1.1.0
 ```
 
 or, in a `requirements.yml` installed with `ansible-galaxy collection install -r requirements.yml`:
@@ -29,7 +29,7 @@ or, in a `requirements.yml` installed with `ansible-galaxy collection install -r
 collections:
   - name: https://github.com/zinrai/ansible-collection-credstore.git
     type: git
-    version: v1.0.1
+    version: v1.1.0
 ```
 
 The collection is not published on Ansible Galaxy: it installs from this repository, at a release tag.
