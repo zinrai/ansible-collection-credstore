@@ -65,4 +65,4 @@ class Encrypt(unittest.TestCase):
 
     def test_certificate_that_is_not_one_fails(self):
         with self.assertRaisesRegex(AnsibleActionFail, "openssl cms"):
-            action.encrypt(b"one", "not a certificate")
+            action.encrypt(action.find_openssl(), b"one", "not a certificate")

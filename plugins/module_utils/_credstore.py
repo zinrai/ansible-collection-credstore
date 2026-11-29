@@ -9,11 +9,11 @@ contents may change in any release.
 
 One delivery takes two calls to the host:
 
-1. ``answer_key_request`` makes a key pair and answers with its certificate
-   and its private key, sealed with the host key.
+1. ``answer_key_request`` makes a key pair, keeps its private key in a file
+   of KEY_DIR and answers with the certificate and the name of that file.
 2. The controller encrypts the value to the certificate.
-3. ``answer_delivery`` opens the sealed key, decrypts the value and puts it
-   into the credstore.
+3. ``answer_delivery`` reads the private key and removes its file, decrypts
+   the value and puts it into the credstore.
 """
 
 from __future__ import annotations
@@ -22,6 +22,7 @@ import base64
 import binascii
 import os
 import re
+import secrets
 import tempfile
 
 # Fixed, not an option: it is the directory systemd itself uses for encrypted
@@ -33,9 +34,15 @@ CREDSTORE_DIR = "/etc/credstore.encrypted"
 # the path under CREDSTORE_DIR.
 SECRET_NAME = re.compile(r"[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*")
 
-# The name the transit key is sealed under. '@' is outside SECRET_NAME, so
-# a sealed key never passes for a credential.
-TRANSIT_KEY_NAME = "transit@credstore"
+# Where the private key of a delivery waits for the second call.
+# /run, not /var or /tmp: it is a tmpfs, so a key never reaches a disk, and
+# one left by a run stopped between the two calls is gone at the next boot.
+# Not /run/credstore: systemd looks for credentials there.
+KEY_DIR = "/run/zinrai.credstore"
+
+# The names of the files in KEY_DIR, checked before one is opened: the name
+# comes back from the controller.
+KEY_NAME = re.compile(r"[0-9a-f]{32}")
 
 
 class CredentialError(Exception):
@@ -60,14 +67,13 @@ def require_root():
         )
 
 
-def answer_key_request(module, directory, secret_name):
+def answer_key_request(module, directory, key_directory, secret_name):
     """Answer the first call of a delivery with a key to encrypt the value to."""
     name = credential_name(secret_name)
     path = os.path.join(directory, name)
 
     # In check mode a credential that does not exist is answered at once,
-    # not with a key: sealing a key would create the host key on a host
-    # that has none, and check mode writes nothing.
+    # not with a key: there is nothing to compare the value with.
     if module.check_mode and not os.path.lexists(path):
         return dict(changed=True, credential=name, path=path)
 
@@ -75,16 +81,16 @@ def answer_key_request(module, directory, secret_name):
     return dict(
         changed=False,
         certificate=make_certificate(module, private_key),
-        key=seal_private_key(module, private_key),
+        key=keep_private_key(key_directory, private_key),
     )
 
 
-def answer_delivery(module, directory, secret_name, sealed_key, envelope):
+def answer_delivery(module, directory, key_directory, secret_name, key, envelope):
     """Answer the second call of a delivery: put the value into the credstore."""
     name = credential_name(secret_name)
     path = os.path.join(directory, name)
 
-    private_key = open_sealed_key(module, sealed_key)
+    private_key = take_private_key(key_directory, key)
     value = open_envelope(module, private_key, envelope)
     if not value:
         raise CredentialError("no value")
@@ -171,39 +177,40 @@ def make_certificate(module, private_key):
     return certificate.decode()
 
 
-def seal_private_key(module, private_key):
-    """Encrypt the private key with the host key, as text.
+def keep_private_key(directory, private_key):
+    """Keep the private key in a file of directory, and return its name.
 
-    Sealed and handed to the controller, not kept in a file until the second
-    call: nothing is written, and nothing is left behind when the second
-    call never comes.
+    Kept on the host, not handed to the controller sealed with the host
+    key: Ansible may keep a record of what the module answers and receives,
+    and a sealed key in it would open the value with the host key years
+    later. A record of a file name opens nothing once the file is gone.
     """
-    # No --not-after: whoever holds the host key opens a sealed key at any
-    # time with "systemd-creds decrypt --timestamp=", so a lifetime protects
-    # nothing.
-    sealed = run(
-        module,
-        "systemd-creds",
-        [
-            "encrypt",
-            "--name=" + TRANSIT_KEY_NAME,
-            "--with-key=host",
-            "-",
-            "-",
-        ],
-        data=private_key,
+    os.makedirs(directory, mode=0o700, exist_ok=True)
+    key = secrets.token_hex(16)
+    descriptor = os.open(
+        os.path.join(directory, key), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600
     )
-    return sealed.decode()
+    with os.fdopen(descriptor, "wb") as file:
+        file.write(private_key)
+    return key
 
 
-def open_sealed_key(module, sealed_key):
-    """Decrypt a private key that seal_private_key sealed on this host."""
-    return run(
-        module,
-        "systemd-creds",
-        ["decrypt", "--name=" + TRANSIT_KEY_NAME, "-", "-"],
-        data=sealed_key.encode(),
-    )
+def take_private_key(directory, key):
+    """Return the private key kept under the name key, and remove its file."""
+    if not KEY_NAME.fullmatch(key):
+        raise CredentialError("%r is not the name of a key of this delivery" % key)
+    path = os.path.join(directory, key)
+
+    try:
+        with open(path, "rb") as file:
+            private_key = file.read()
+    except FileNotFoundError:
+        raise CredentialError("the key of this delivery is gone; deliver again")
+
+    # Removed as soon as it is read, not after the value is decrypted: a
+    # delivery that fails leaves no key behind either.
+    os.unlink(path)
+    return private_key
 
 
 def open_envelope(module, private_key, envelope):

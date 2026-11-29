@@ -22,19 +22,23 @@ class KeyRequest(unittest.TestCase):
 
     def setUp(self):
         self.directory = tempfile.mkdtemp()
+        self.keys = os.path.join(tempfile.mkdtemp(), "keys")
 
     def test_answer_does_not_hold_the_private_key(self):
         answer = credstore.answer_key_request(
-            FakeModule(), self.directory, "web/db-password"
+            FakeModule(), self.directory, self.keys, "web/db-password"
         )
 
         self.assertEqual(sorted(answer), ["certificate", "changed", "key"])
         self.assertNotIn("PRIVATE KEY", answer["certificate"])
+        self.assertNotIn("PRIVATE KEY", answer["key"])
 
     def test_check_mode_answers_a_missing_credential_without_making_a_key(self):
         module = FakeModule(check_mode=True)
 
-        answer = credstore.answer_key_request(module, self.directory, "web/db-password")
+        answer = credstore.answer_key_request(
+            module, self.directory, self.keys, "web/db-password"
+        )
 
         self.assertEqual(
             answer,
@@ -44,7 +48,7 @@ class KeyRequest(unittest.TestCase):
                 path=os.path.join(self.directory, "web.db-password"),
             ),
         )
-        self.assertEqual(module.encryptions, 0)
+        self.assertFalse(os.path.exists(self.keys))
 
 
 class CredentialName(unittest.TestCase):

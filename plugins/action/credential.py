@@ -44,6 +44,10 @@ class ActionModule(ActionBase):
         # socket cannot serve stops the task before it touches the host.
         value = fetch(arguments["socket"], arguments["name"])
 
+        # Looked up before the host is asked for a key, not when encrypting:
+        # a key the host made for a delivery that cannot go on would stay.
+        openssl = find_openssl()
+
         answer = self._execute_module(module_args=arguments, task_vars=task_vars)
         # No certificate: the call failed, or check mode already has its
         # answer. Either way the answer is the result of the task.
@@ -54,7 +58,7 @@ class ActionModule(ActionBase):
         delivery = dict(
             arguments,
             _key=answer["key"],
-            _value=encrypt(value, answer["certificate"]),
+            _value=encrypt(openssl, value, answer["certificate"]),
         )
         result.update(self._execute_module(module_args=delivery, task_vars=task_vars))
         return result
@@ -110,18 +114,22 @@ def fetch(socket_path, name):
     return body
 
 
-def encrypt(value, certificate):
+def find_openssl():
+    """Return the path of openssl on the controller."""
+    openssl = shutil.which("openssl")
+    if openssl is None:
+        raise AnsibleActionFail("openssl is not on the PATH of the controller")
+    return openssl
+
+
+def encrypt(openssl, value, certificate):
     """Encrypt value to the certificate of the host and return it as text.
 
     From here on only this ciphertext exists outside this process: Ansible
     may log, store or echo the arguments of a module wherever it likes, and
-    none of that opens without the private key, which only the root of the
-    host can use.
+    none of that opens without the private key, which the host removes when
+    the delivery is done.
     """
-    openssl = shutil.which("openssl")
-    if openssl is None:
-        raise AnsibleActionFail("openssl is not on the PATH of the controller")
-
     # Value and certificate reach openssl through pipes, not through
     # temporary files or arguments.
     reader, writer = os.pipe()

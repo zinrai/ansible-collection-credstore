@@ -20,8 +20,8 @@ description:
     the task reports a change, and notifies its handlers, only then.
   - The secret never becomes an Ansible variable. Between the controller and
     the host it is encrypted to a key that the host makes for that one
-    delivery. Task output, logs and temporary files therefore hold only data
-    that takes the root of that host to decrypt.
+    delivery and removes when the delivery is done. Task output, logs and
+    temporary files therefore hold only data that nothing opens afterwards.
 options:
   name:
     description:
@@ -56,7 +56,7 @@ attributes:
     support: full
     details:
       - Fetches the secret and compares it with the credential on the host,
-        and writes nothing.
+        and writes nothing to the credstore.
   diff_mode:
     support: none
     details:
@@ -74,6 +74,9 @@ notes:
     encrypts credentials, C(/var/lib/systemd/credential.secret), is readable
     by root only.
   - The socket is asked once for each host.
+  - Between the two steps of a delivery the host keeps the key of that
+    delivery in C(/run/zinrai.credstore), readable by root only. A run
+    stopped between them leaves the key there until the next boot.
   - A credential that no longer decrypts, as after the machine ID of the host
     changed, fails the task. Remove the file and deliver again.
 seealso:
@@ -141,6 +144,7 @@ from ansible.module_utils.basic import AnsibleModule
 
 from ansible_collections.zinrai.credstore.plugins.module_utils._credstore import (
     CREDSTORE_DIR,
+    KEY_DIR,
     CredentialError,
     answer_delivery,
     answer_key_request,
@@ -156,8 +160,9 @@ def main():
     # _key and _value carry the second call. The leading underscore keeps
     # them out of the documentation, as with _raw_params of
     # ansible.builtin.command, and the action plugin refuses a task that
-    # sets them. no_log on what is ciphertext: neither opens without the
-    # host key, but there is no reason to show them either.
+    # sets them. _key names the file the first call kept the key in, and
+    # _value is the value encrypted to it. no_log on what opens nothing once
+    # the delivery is done: there is no reason to show them either.
     #
     # socket is declared, not used here: the action plugin reads it on the
     # controller, and the argument spec must agree with the documentation.
@@ -175,11 +180,14 @@ def main():
     try:
         require_root()
         if module.params["_value"] is None:
-            answer = answer_key_request(module, CREDSTORE_DIR, module.params["name"])
+            answer = answer_key_request(
+                module, CREDSTORE_DIR, KEY_DIR, module.params["name"]
+            )
         else:
             answer = answer_delivery(
                 module,
                 CREDSTORE_DIR,
+                KEY_DIR,
                 module.params["name"],
                 module.params["_key"],
                 module.params["_value"],
